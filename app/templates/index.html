@@ -145,6 +145,35 @@
     }
     .inline-form { display: inline; }
     .log-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+    select {
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+      max-width: 100%;
+    }
+    input[readonly] { background: #f0ead9; color: var(--muted); }
+    .timer-card { border-color: var(--accent); }
+    .timer-grid {
+      display: flex; justify-content: space-between; gap: 16px;
+      flex-wrap: wrap; align-items: center;
+    }
+    .timer-line { margin: 4px 0; font-size: 14px; }
+    .timer-status-on { color: var(--ok-line); }
+    .timer-status-off { color: var(--accent); }
+    .timer-elapsed { font-size: 28px; font-variant-numeric: tabular-nums; }
+    .timer-rounded { color: var(--muted); font-size: 12px; }
+    .timer-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .timer-note, .lock-note {
+      background: var(--warn-bg);
+      border: 1px solid #d9a93d;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin: 12px 0 0;
+    }
+    .lock-note { margin: 0 0 14px; }
     .empty { color: var(--muted); font-size: 13px; font-style: italic; }
     .reason { font-weight: 700; }
     code { background: #f0ead9; padding: 1px 5px; border-radius: 4px; }
@@ -199,19 +228,97 @@
     </div>
   </section>
 
+  <section class="card timer-card" id="timer-card"
+           data-server-now-ms="{{ server_now_ms }}"
+           data-status-url="{{ url_for('round_status') }}"
+           {% if round_info %}
+           data-round-id="{{ round_info.id }}"
+           data-status="{{ round_info.status }}"
+           data-accumulated-ms="{{ round_info.accumulated_ms }}"
+           data-started-at-ms="{{ round_info.started_at_ms if round_info.started_at_ms is not none else '' }}"
+           {% endif %}>
+    <h2>照光计时器</h2>
+    {% if round_info %}
+      <div class="timer-grid">
+        <div>
+          <p class="timer-line">
+            第 <b>{{ round_info.id }}</b> 轮 ·
+            遮片 <b>{{ round_info.mask + 1 }}</b>
+            （{{ state.masks[round_info.mask]|join('、') }}）
+          </p>
+          <p class="timer-line">
+            状态：
+            <b id="timer-status"
+               class="{{ 'timer-status-on' if round_info.status == 'running' else 'timer-status-off' }}">
+              {{ '开灯计时中' if round_info.status == 'running' else '已遮光暂停' }}
+            </b>
+          </p>
+          <p class="timer-line">
+            累计开灯
+            <b class="timer-elapsed"
+               id="timer-elapsed">{{ '%.1f' % (round_info.elapsed_ms / 1000) }}</b> 秒
+            <span class="timer-rounded"
+                  id="timer-rounded">（确认入账按 {{ round_info.rounded_seconds }} 秒计）</span>
+          </p>
+        </div>
+        <div class="timer-actions">
+          {% if round_info.status == 'running' %}
+            <form class="inline-form" method="post" action="{{ url_for('pause_round') }}">
+              <input type="hidden" name="round_id" value="{{ round_info.id }}">
+              <button class="btn" type="submit">遮光暂停</button>
+            </form>
+          {% else %}
+            <form class="inline-form" method="post" action="{{ url_for('resume_round') }}">
+              <input type="hidden" name="round_id" value="{{ round_info.id }}">
+              <button class="btn" type="submit">开灯续照</button>
+            </form>
+            <form class="inline-form" method="post" action="{{ url_for('confirm_round') }}">
+              <input type="hidden" name="round_id" value="{{ round_info.id }}">
+              <button class="btn" type="submit">确认入账（{{ round_info.rounded_seconds }} 秒）</button>
+            </form>
+          {% endif %}
+          <form class="inline-form" method="post" action="{{ url_for('abandon_round') }}">
+            <input type="hidden" name="round_id" value="{{ round_info.id }}">
+            <button class="btn secondary" type="submit"
+                    onclick="return confirm('确认放弃第 {{ round_info.id }} 轮？累计时长不入账。');">放弃本轮</button>
+          </form>
+        </div>
+      </div>
+      <p class="timer-note">本轮未结束，相纸行列与遮片配置已锁定；确认入账或放弃本轮后解锁。刷新页面或重启容器后计时按服务端时间照常累计。</p>
+    {% else %}
+      <p>当前没有进行中的轮次。选好遮片后开灯即开始新一轮计时；遮光暂停后可确认入账。</p>
+      <form class="log-form" method="post" action="{{ url_for('start_round') }}">
+        <div>
+          <label for="round-mask">遮片</label>
+          <select id="round-mask" name="mask">
+            {% for j in range(max_mask) %}
+              <option value="{{ j + 1 }}" {% if not state.masks[j] %}disabled{% endif %}>
+                遮片 {{ j + 1 }}{% if state.masks[j] %}（{{ state.masks[j]|join('、') }}）{% else %}（未定义）{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn" type="submit">开灯开始新一轮</button>
+      </form>
+    {% endif %}
+  </section>
+
   <section class="card">
     <h2>相纸与遮片设置</h2>
+    {% if round_info %}
+      <p class="lock-note">第 {{ round_info.id }} 轮照光未结束：相纸行列与遮片配置已锁定（各格目标秒数仍可调整）。确认入账或放弃本轮后解锁。</p>
+    {% endif %}
     <form method="post" action="{{ url_for('update_config') }}">
       <div class="grid-meta">
         <div>
           <label for="rows">行数（1～{{ max_grid }}）</label>
           <input id="rows" name="rows" type="number" min="1" max="{{ max_grid }}"
-                 value="{{ state.rows }}" required>
+                 value="{{ state.rows }}" {% if round_info %}readonly{% endif %} required>
         </div>
         <div>
           <label for="cols">列数（1～{{ max_grid }}）</label>
           <input id="cols" name="cols" type="number" min="1" max="{{ max_grid }}"
-                 value="{{ state.cols }}" required>
+                 value="{{ state.cols }}" {% if round_info %}readonly{% endif %} required>
         </div>
         <button class="btn" type="submit">保存并重算补照单</button>
       </div>
@@ -249,11 +356,18 @@
         {% for j in range(max_mask) %}
           <div class="mask-box">
             <h3>遮片 {{ j + 1 }}</h3>
+            {% if round_info %}
+              {# 锁定时复选框被禁用、不随表单提交，用隐藏域带回原值。 #}
+              {% for cid in state.masks[j] %}
+                <input type="hidden" name="mask_{{ j }}" value="{{ cid }}">
+              {% endfor %}
+            {% endif %}
             <div class="mask-cells">
               {% for cid in ids %}
                 <label>
                   <input type="checkbox" name="mask_{{ j }}" value="{{ cid }}"
-                    {% if cid in mask_sets[j] %}checked{% endif %}>
+                    {% if cid in mask_sets[j] %}checked{% endif %}
+                    {% if round_info %}disabled{% endif %}>
                   {{ cid }}
                 </label>
               {% endfor %}
@@ -315,5 +429,57 @@
     {% endif %}
   </section>
 </main>
+<script>
+(function () {
+  var card = document.getElementById('timer-card');
+  if (!card) return;
+  var roundId = card.dataset.roundId || null;
+  if (!roundId) return;  // 无进行中的轮次：静态页面，无需计时脚本。
+
+  var status = card.dataset.status || null;
+  var accumulated = parseInt(card.dataset.accumulatedMs || '0', 10) || 0;
+  var startedAt = card.dataset.startedAtMs ? parseInt(card.dataset.startedAtMs, 10) : null;
+  var statusUrl = card.dataset.statusUrl;
+  // 用服务端时间校准本地时钟，访客机器时钟不准也不影响读数。
+  var clockOffset = Date.now() - (parseInt(card.dataset.serverNowMs, 10) || Date.now());
+
+  function serverNowMs() { return Date.now() - clockOffset; }
+  function elapsedMs() {
+    var total = accumulated;
+    if (status === 'running' && startedAt !== null && !isNaN(startedAt)) {
+      total += Math.max(0, serverNowMs() - startedAt);
+    }
+    return total;
+  }
+  function render() {
+    var ms = elapsedMs();
+    var el = document.getElementById('timer-elapsed');
+    if (el) el.textContent = (ms / 1000).toFixed(1);
+    var rounded = document.getElementById('timer-rounded');
+    if (rounded) {
+      rounded.textContent = '（确认入账按 ' + Math.floor((ms + 500) / 1000) + ' 秒计）';
+    }
+  }
+  render();
+  setInterval(render, 200);
+  // 定期与服务端对账：其他标签页的操作或容器重启后，刷新页面以同步按钮与状态。
+  setInterval(function () {
+    fetch(statusUrl, {cache: 'no-store'}).then(function (resp) {
+      return resp.ok ? resp.json() : null;
+    }).then(function (data) {
+      if (!data) return;
+      var info = data.round;
+      if (!info || String(info.id) !== String(roundId) || info.status !== status) {
+        location.reload();
+        return;
+      }
+      accumulated = info.accumulated_ms;
+      startedAt = info.started_at_ms;
+      clockOffset = Date.now() - data.server_now_ms;
+      render();
+    }).catch(function () { /* 容器重启中等情况忽略，下次再试 */ });
+  }, 5000);
+})();
+</script>
 </body>
 </html>

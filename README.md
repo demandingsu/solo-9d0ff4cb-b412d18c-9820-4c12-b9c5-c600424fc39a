@@ -14,6 +14,24 @@
   提示无解、撤下旧补照单，但完整保留实照记录；
 - 已超过目标的格子用红色卡片和“超目标”标签标出。
 
+## 照光计时器
+
+补照页内置照光计时器，按实际开灯时长登记实照：
+
+- 操作者选一块遮片后「开灯开始新一轮」；计时中可「遮光暂停」，
+  暂停后可「开灯续照」；一次只计一轮；
+- 页面实时显示当前状态（开灯计时中 / 已遮光暂停）与累计开灯时长，
+  按**服务端时间**连续累计，暂停的时间不计；
+  刷新页面或重启容器后从状态文件恢复，可接着操作；
+- 本轮未结束时，相纸行列与遮片配置锁定（各格目标秒数仍可调整），
+  「放弃本轮」或确认入账后解锁；
+- 暂停后「确认入账」：把累计总时长**四舍五入到整秒**记入实照，
+  入账与本轮结束一起生效，并据此重算补照单；
+  舍入为 0 秒时不入账、本轮保留，可继续照光后再确认；
+- 入账写入失败（如磁盘异常）时本轮原样保留，可重试；
+  同一轮反复确认只记一笔；旧轮次的确认/暂停等操作不会影响
+  当前计时与账本（按轮次编号校验）。
+
 ## 用 Docker Compose 启动
 
 ```bash
@@ -57,17 +75,20 @@ python3 -m unittest discover -s tests -p 'test_solver.py' -v
 
 # 路由层测试（需 Flask）
 PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_app.py' -v
+
+# 照光计时器测试（需 Flask）
+PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_timer.py' -v
 ```
 
 ## 目录
 
 ```
 app/
-  app.py        # Flask 路由、状态持久化、输入校验
+  app.py        # Flask 路由、状态持久化、输入校验、照光计时器
   solver.py     # 最少照光次数求解器（纯标准库）
   templates/
-    index.html  # 单页界面
-tests/          # unittest 用例
+    index.html  # 单页界面（含计时器卡片与计时脚本）
+tests/          # unittest 用例（solver / 路由 / 计时器）
 Dockerfile
 docker-compose.yml
 requirements.txt
