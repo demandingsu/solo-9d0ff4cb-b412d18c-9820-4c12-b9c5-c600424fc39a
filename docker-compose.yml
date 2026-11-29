@@ -1,0 +1,12 @@
+services:
+  darkroom:
+    build: .
+    container_name: darkroom-printing
+    ports:
+      - "8000:8000"
+    volumes:
+      - darkroom-data:/data
+    restart: unless-stopped
+
+volumes:
+  darkroom-data:

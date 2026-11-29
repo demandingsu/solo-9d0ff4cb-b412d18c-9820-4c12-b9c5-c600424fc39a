@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>暗房放大 · 补照单</title>
+  <style>
+    :root {
+      --ink: #23211d;
+      --muted: #6f6a5f;
+      --line: #d8d2c4;
+      --paper: #fbf8f1;
+      --card: #ffffff;
+      --accent: #8a5a28;
+      --danger-bg: #fdecea;
+      --danger-line: #d64545;
+      --ok-bg: #eef7ee;
+      --ok-line: #3f8f4f;
+      --warn-bg: #fff6e0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.5;
+    }
+    header {
+      background: #2b2620;
+      color: #f3ead9;
+      padding: 18px 24px;
+    }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 6px 0 0; color: #c9bda6; font-size: 13px; }
+    main { max-width: 1080px; margin: 0 auto; padding: 20px 24px 60px; }
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+    h2 { font-size: 17px; margin: 0 0 12px; color: var(--accent); }
+    .flashes { margin-bottom: 18px; }
+    .flash {
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      border: 1px solid;
+    }
+    .flash.success { background: var(--ok-bg); border-color: var(--ok-line); }
+    .flash.error { background: var(--danger-bg); border-color: var(--danger-line); }
+    .grid-meta { display: flex; gap: 14px; align-items: end; margin-bottom: 14px; flex-wrap: wrap; }
+    label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+    input[type="number"] {
+      width: 78px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    input[type="number"].target { width: 64px; text-align: center; }
+    table.paper { border-collapse: separate; border-spacing: 6px; }
+    table.paper td {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 104px;
+      background: #fdfbf6;
+      vertical-align: top;
+    }
+    table.paper td.over {
+      border-color: var(--danger-line);
+      background: var(--danger-bg);
+    }
+    .cell-id { font-weight: 700; font-size: 13px; }
+    .cell-id .over-tag {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 11px;
+      color: #fff;
+      background: var(--danger-line);
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+    .cell-stats { font-size: 12px; color: var(--muted); margin: 4px 0 6px; }
+    .cell-stats b { color: var(--ink); }
+    .cell-stats .over-num { color: var(--danger-line); font-weight: 700; }
+    .masks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .mask-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fdfbf6;
+    }
+    .mask-box h3 { margin: 0 0 8px; font-size: 14px; }
+    .mask-cells { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    .mask-cells label {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin: 0; font-size: 13px; color: var(--ink);
+    }
+    .mask-cells input { accent-color: var(--accent); }
+    .plan {
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid;
+    }
+    .plan.ok { background: var(--ok-bg); border-color: var(--ok-line); }
+    .plan.done { background: var(--warn-bg); border-color: #d9a93d; }
+    .plan.bad { background: var(--danger-bg); border-color: var(--danger-line); }
+    .plan h2 { color: inherit; margin-bottom: 8px; }
+    table.records, table.logs {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.records th, table.records td,
+    table.logs th, table.logs td {
+      border-bottom: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.records th, table.logs th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .btn {
+      display: inline-block;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: transparent;
+      color: var(--accent);
+    }
+    .btn.danger {
+      border-color: var(--danger-line);
+      background: var(--danger-line);
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .inline-form { display: inline; }
+    .log-form { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+    .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+    .reason { font-weight: 700; }
+    code { background: #f0ead9; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>暗房放大 · 补照单</h1>
+  <p>每格目标 0～{{ max_target }} 秒；整秒照光；一块遮片照一次，露出的格子同时累加。</p>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <section class="card">
+    <div class="plan {% if result.feasible and result.steps %}ok{% elif result.feasible %}done{% else %}bad{% endif %}">
+      {% if result.feasible and result.steps %}
+        <h2>补照单（最少 {{ result.steps|length }} 次照光，各格恰好达标）</h2>
+        <table class="records">
+          <thead><tr><th>顺序</th><th>遮片</th><th>照光秒数</th><th>露出的格子</th></tr></thead>
+          <tbody>
+          {% for step in result.steps %}
+            <tr>
+              <td>第 {{ loop.index }} 次</td>
+              <td>遮片 {{ step.mask + 1 }}</td>
+              <td><b>{{ step.seconds }}</b> 秒</td>
+              <td>{{ state.masks[step.mask]|join('、') if state.masks[step.mask] else '（空遮片）' }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% elif result.feasible %}
+        <h2>各格已恰好达标，无需补照</h2>
+        <p>实照曝光与目标完全一致。可继续登记实照，或清空记录重新开始。</p>
+      {% else %}
+        <h2>无解：已撤下旧补照单</h2>
+        <p class="reason">{{ result.reason }}</p>
+        <p>实照记录仍然保留在下方；撤销多余记录或清空记录后会重新计算。</p>
+        {% if result.overexposed %}
+          <p>超目标格子：
+            {% for i in result.overexposed %}<b>{{ ids[i] }}</b>{% if not loop.last %}、{% endif %}{% endfor %}
+          </p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>相纸与遮片设置</h2>
+    <form method="post" action="{{ url_for('update_config') }}">
+      <div class="grid-meta">
+        <div>
+          <label for="rows">行数（1～{{ max_grid }}）</label>
+          <input id="rows" name="rows" type="number" min="1" max="{{ max_grid }}"
+                 value="{{ state.rows }}" required>
+        </div>
+        <div>
+          <label for="cols">列数（1～{{ max_grid }}）</label>
+          <input id="cols" name="cols" type="number" min="1" max="{{ max_grid }}"
+                 value="{{ state.cols }}" required>
+        </div>
+        <button class="btn" type="submit">保存并重算补照单</button>
+      </div>
+
+      <h2 style="font-size:14px;">各格目标秒数（0～{{ max_target }}）</h2>
+      <table class="paper">
+        {% for r in range(state.rows) %}
+          <tr>
+          {% for c in range(state.cols) %}
+            {% set i = r * state.cols + c %}
+            {% set cell = cells[i] %}
+            <td class="{{ 'over' if cell.over }}">
+              <div class="cell-id">
+                {{ cell.id }}
+                {% if cell.over %}<span class="over-tag">超目标</span>{% endif %}
+              </div>
+              <div class="cell-stats">
+                目标 <b>{{ cell.target }}</b> 秒 ·
+                已照 <b>{{ cell.received }}</b> 秒 ·
+                还差
+                <b class="{{ 'over-num' if cell.over }}">{{ cell.remaining }}</b> 秒
+              </div>
+              <label for="target_{{ i }}">目标秒数</label>
+              <input class="target" id="target_{{ i }}" name="target_{{ i }}"
+                     type="number" min="0" max="{{ max_target }}"
+                     value="{{ cell.target }}" required>
+            </td>
+          {% endfor %}
+          </tr>
+        {% endfor %}
+      </table>
+
+      <h2 style="font-size:14px; margin-top:18px;">遮片定义（勾选该遮片露出的格子，至多 {{ max_mask }} 块）</h2>
+      <div class="masks">
+        {% for j in range(max_mask) %}
+          <div class="mask-box">
+            <h3>遮片 {{ j + 1 }}</h3>
+            <div class="mask-cells">
+              {% for cid in ids %}
+                <label>
+                  <input type="checkbox" name="mask_{{ j }}" value="{{ cid }}"
+                    {% if cid in mask_sets[j] %}checked{% endif %}>
+                  {{ cid }}
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <p style="margin-top:14px;">
+        <button class="btn" type="submit">保存并重算补照单</button>
+      </p>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>登记实照（按实际使用的遮片和秒数）</h2>
+    <form class="log-form" method="post" action="{{ url_for('add_log') }}">
+      <div>
+        <label for="log-mask">遮片</label>
+        <input id="log-mask" name="mask" type="number" min="1" max="{{ max_mask }}"
+               value="1" required>
+      </div>
+      <div>
+        <label for="log-seconds">实照秒数（正整数）</label>
+        <input id="log-seconds" name="seconds" type="number" min="1" value="1" required>
+      </div>
+      <button class="btn" type="submit">登记并更新补照单</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>实照记录</h2>
+    {% if state.logs %}
+      <table class="logs">
+        <thead>
+          <tr><th>#</th><th>遮片</th><th>秒数</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          {% for entry in state.logs %}
+            <tr>
+              <td>{{ entry.id }}</td>
+              <td>遮片 {{ entry.mask + 1 }}</td>
+              <td>{{ entry.seconds }} 秒</td>
+              <td>
+                <form class="inline-form" method="post"
+                      action="{{ url_for('delete_log', log_id=entry.id) }}">
+                  <button class="btn danger" type="submit">撤销此条</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form class="inline-form" method="post" action="{{ url_for('reset_logs') }}">
+        <button class="btn secondary" type="submit"
+                onclick="return confirm('确认清空全部实照记录？');">清空全部记录</button>
+      </form>
+    {% else %}
+      <p class="empty">尚无实照记录。</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
